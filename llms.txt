@@ -26,7 +26,7 @@
 - **Concierge Email**: concierge@twistedtar.com
 - **Operating Hours**: Monday – Saturday: 10:00 AM – 7:00 PM IST
 - **Complimentary Insured Shipping**: Orders above ₹1,999 across India; worldwide international courier available.
-- **Return & Exchange**: 10-day exchange guarantee.
+- **Return & Exchange**: 7-day return & exchange guarantee with free doorstep reverse pickup ([Return Policy](https://uditdave1993-afk.github.io/twistedtar/return-policy.html)).
 
 ## Detailed Context
 For full technical documentation, fabric care, and artisan cluster profiles, see [llms-full.txt](https://uditdave1993-afk.github.io/twistedtar/llms-full.txt).

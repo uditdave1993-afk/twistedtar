@@ -1684,6 +1684,11 @@ function TwistedTarApp() {
       title = "Our Heritage & 32 Stitches of Lucknowi Chikankari | Twisted Tar";
     } else if (route.page === "contact") {
       title = "Atelier Concierge & Customer Care | Twisted Tar";
+    } else if (route.page === "return-policy" || route.page === "returns") {
+      title = "Return, Exchange & Refund Policy | 7-Day Easy Returns | Twisted Tar";
+      desc = "Read Twisted Tar's 7-day return, size exchange, free doorstep reverse pickup, and refund policy for handcrafted Lucknowi chikankari ensembles.";
+    } else if (route.page === "shipping-returns") {
+      title = "Shipping, Exchanges & Returns | Twisted Tar";
     }
 
     document.title = title;
@@ -1754,8 +1759,10 @@ function TwistedTarApp() {
                 "@type": "MerchantReturnPolicy",
                 "applicableCountry": "IN",
                 "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-                "merchantReturnDays": 10,
-                "returnMethod": "https://schema.org/ReturnByMail"
+                "merchantReturnDays": 7,
+                "returnMethod": "https://schema.org/ReturnByMail",
+                "returnFees": "https://schema.org/FreeReturn",
+                "merchantReturnLink": "https://uditdave1993-afk.github.io/twistedtar/return-policy.html"
               },
               "shippingDetails": {
                 "@type": "OfferShippingDetails",
@@ -2386,6 +2393,10 @@ function TwistedTarApp() {
           <ShippingReturnsPage navigateTo={navigateTo} />
         )}
 
+        {(route.page === "return-policy" || route.page === "returns") && (
+          <ReturnPolicyPage navigateTo={navigateTo} showToast={showToast} />
+        )}
+
         {route.page === "privacy" && <PrivacyPolicyPage />}
         {route.page === "terms" && <TermsPage />}
 
@@ -2401,7 +2412,7 @@ function TwistedTarApp() {
           />
         )}
 
-        {!["home", "shop", "product", "cart", "checkout", "confirmation", "about", "blog", "article", "contact", "faq", "shipping-returns", "privacy", "terms", "wishlist"].includes(route.page) && (
+        {!["home", "shop", "product", "cart", "checkout", "confirmation", "about", "blog", "article", "contact", "faq", "shipping-returns", "return-policy", "returns", "privacy", "terms", "wishlist"].includes(route.page) && (
           <NotFoundPage navigateTo={navigateTo} />
         )}
       </main>
@@ -5017,10 +5028,208 @@ function ShippingReturnsPage({ navigateTo }) {
           <li>In the rare event that an exchange size is out of stock, we issue a lifetime atelier credit note or a prompt refund to your original payment mode.</li>
         </ul>
 
-        <div style={{ marginTop: "3rem" }}>
-          <button className="btn btn-primary" onClick={() => navigateTo("contact")}>
-            Initiate Return or Exchange
+        <div style={{ marginTop: "3rem", display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+          <button className="btn btn-primary" onClick={() => navigateTo("return-policy")}>
+            View Full Return Policy
           </button>
+          <button className="btn btn-secondary" onClick={() => navigateTo("contact")}>
+            Contact Concierge
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- RETURN POLICY PAGE ---
+function ReturnPolicyPage({ navigateTo, showToast }) {
+  const [returnForm, setReturnForm] = useState({
+    orderId: "",
+    email: "",
+    requestType: "size-exchange",
+    reason: "",
+    notes: ""
+  });
+  const [submittedRef, setSubmittedRef] = useState(null);
+
+  const handleReturnSubmit = (e) => {
+    e.preventDefault();
+    if (!returnForm.orderId.trim() || !returnForm.email.trim()) {
+      showToast("Please enter your Order ID and email address");
+      return;
+    }
+    const refCode = `RMA-${Math.floor(100000 + Math.random() * 900000)}`;
+    try {
+      const existing = JSON.parse(localStorage.getItem("tt_return_requests") || "[]");
+      existing.unshift({ refCode, ...returnForm, submittedAt: new Date().toISOString() });
+      localStorage.setItem("tt_return_requests", JSON.stringify(existing));
+    } catch {}
+    setSubmittedRef(refCode);
+    setReturnForm({ orderId: "", email: "", requestType: "size-exchange", reason: "", notes: "" });
+    showToast(`Return request ${refCode} registered. Our concierge will arrange pickup within 24 hours.`);
+  };
+
+  return (
+    <div className="section-sm container" style={{ maxWidth: "860px" }}>
+      <span className="overline">Client Care &amp; Guarantee</span>
+      <h1 className="page-title">Return, Exchange &amp; Refund Policy</h1>
+      <p style={{ color: "var(--color-text-muted)", fontSize: "1.05rem", marginBottom: "2rem" }}>
+        Every Twisted Tar ensemble is hand-embroidered over 20 to 90 hours by master Awadh artisans. If your garment does not fit as envisioned or you wish to request a return, our Lucknow studio provides a transparent <strong>7-day return and exchange guarantee</strong>.
+      </p>
+
+      {/* Key Highlights */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
+        <div style={{ padding: "1.25rem", background: "var(--color-bg-secondary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)" }}>
+          <div style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--color-gold-text)", fontWeight: 600 }}>Return Window</div>
+          <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.4rem", marginTop: "0.25rem", color: "var(--color-forest-ink)" }}>7 Days From Delivery</div>
+        </div>
+        <div style={{ padding: "1.25rem", background: "var(--color-bg-secondary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)" }}>
+          <div style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--color-gold-text)", fontWeight: 600 }}>Reverse Pickup</div>
+          <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.4rem", marginTop: "0.25rem", color: "var(--color-forest-ink)" }}>Free Across India</div>
+        </div>
+        <div style={{ padding: "1.25rem", background: "var(--color-bg-secondary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)" }}>
+          <div style={{ fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--color-gold-text)", fontWeight: 600 }}>Refund Processing</div>
+          <div style={{ fontFamily: "var(--font-serif)", fontSize: "1.4rem", marginTop: "0.25rem", color: "var(--color-forest-ink)" }}>5–7 Business Days</div>
+        </div>
+      </div>
+
+      <div style={{ fontSize: "1rem", lineHeight: "1.8", color: "var(--color-text-main)" }}>
+        <h2 style={{ fontSize: "1.5rem", margin: "2rem 0 0.75rem 0" }}>1. Return &amp; Exchange Eligibility</h2>
+        <p>You may request a return or size exchange within <strong>7 calendar days</strong> of the courier delivery date, provided the following conditions are met:</p>
+        <ul>
+          <li>The garment is <strong>unworn, unwashed, unaltered, and perfume-free</strong>, showing no signs of wear, makeup, or snagging on hand embroidery.</li>
+          <li>All original <strong>artisan hangtags, authenticity seals, and the unbleached cotton muslin storage pouch</strong> are intact and returned together.</li>
+          <li>For multi-piece sets (2-piece and 3-piece ensembles), the kurti, trousers/palazzo, and dupatta must be returned as a complete set.</li>
+        </ul>
+
+        <h2 style={{ fontSize: "1.5rem", margin: "2.25rem 0 0.75rem 0" }}>2. Free Doorstep Reverse Pickup</h2>
+        <ul>
+          <li><strong>Pan-India Reverse Logistics:</strong> We arrange complimentary doorstep reverse pickup via Bluedart or Delhivery Express within 24–48 hours of return approval.</li>
+          <li><strong>Non-Serviceable Pin Codes:</strong> If reverse pickup is unavailable at your postal code, we will share our Lucknow atelier return address and reimburse courier postage up to ₹150 upon receipt.</li>
+        </ul>
+
+        <h2 style={{ fontSize: "1.5rem", margin: "2.25rem 0 0.75rem 0" }}>3. Size Exchanges &amp; Refund Timelines</h2>
+        <ul>
+          <li><strong>Size Exchanges:</strong> Your replacement size dispatches immediately after our Hazratganj atelier completes quality inspection. If your preferred size is sold out, you may choose an instant lifetime <strong>Atelier Credit Note</strong> or a full refund.</li>
+          <li><strong>Prepaid Orders (UPI / Cards / Net Banking):</strong> Refunds are credited to your original payment method within <strong>5–7 business days</strong> of passing quality inspection.</li>
+          <li><strong>Cash on Delivery (COD) Orders:</strong> Refunds for COD orders are processed via NEFT or secure UPI payout link within 5–7 business days of verification.</li>
+        </ul>
+
+        <h2 style={{ fontSize: "1.5rem", margin: "2.25rem 0 0.75rem 0" }}>4. Non-Returnable Items &amp; Handcrafted Authenticity</h2>
+        <ul>
+          <li><strong>Custom-Tailored &amp; Altered Garments:</strong> Pieces tailored to bespoke measurements or altered on request are final sale unless received damaged or incorrect.</li>
+          <li><strong>Handcrafted Origin:</strong> Subtle variations in stitch density, faint washable printing marks (<em>neel/khaka</em>), or organic slubs in handwoven Chanderi silk and mulmul cotton are authentic hallmarks of handloom needlework, not defects.</li>
+        </ul>
+
+        <h2 style={{ fontSize: "1.5rem", margin: "2.25rem 0 0.75rem 0" }}>5. Damaged, Defective, or Incorrect Item</h2>
+        <p>
+          If your parcel arrives damaged or contains an incorrect item/size, please email <strong>concierge@twistedtar.com</strong> or call <strong>+91 522 492 8170</strong> within <strong>48 hours of delivery</strong> with your Order Number and clear photos. We will arrange an immediate replacement or full refund at zero cost.
+        </p>
+
+        {/* Interactive Return / Exchange Request Portal */}
+        <div style={{ marginTop: "3rem", padding: "2rem", background: "var(--color-bg-secondary)", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
+          <span className="overline">Self-Service Portal</span>
+          <h2 style={{ fontSize: "1.6rem", margin: "0 0 0.5rem 0" }}>Initiate a Return or Size Exchange</h2>
+          <p style={{ color: "var(--color-text-muted)", fontSize: "0.95rem", marginBottom: "1.5rem" }}>
+            Submit your order details below to schedule complimentary reverse pickup from your doorstep.
+          </p>
+
+          {submittedRef ? (
+            <div style={{ padding: "1.5rem", background: "#FFFFFF", border: "1px solid var(--color-forest-mid)", borderRadius: "var(--radius-xs)" }}>
+              <strong style={{ color: "var(--color-forest-ink)", fontSize: "1.1rem", display: "block", marginBottom: "0.4rem" }}>
+                Return Request Registered ({submittedRef})
+              </strong>
+              <p style={{ color: "var(--color-text-muted)", marginBottom: "1rem" }}>
+                Thank you. Our Hazratganj concierge will send reverse pickup confirmation and courier AWB details to your email within 24 hours.
+              </p>
+              <button className="btn btn-secondary btn-sm" onClick={() => setSubmittedRef(null)}>
+                Submit Another Request
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleReturnSubmit}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="return-order-id">Order Number *</label>
+                  <input
+                    id="return-order-id"
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g., TT-2026-8941"
+                    value={returnForm.orderId}
+                    onChange={(e) => setReturnForm({ ...returnForm, orderId: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="return-email">Order Email Address *</label>
+                  <input
+                    id="return-email"
+                    type="email"
+                    className="form-input"
+                    placeholder="you@example.com"
+                    value={returnForm.email}
+                    onChange={(e) => setReturnForm({ ...returnForm, email: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="return-type">Resolution Preference</label>
+                  <select
+                    id="return-type"
+                    className="form-select"
+                    value={returnForm.requestType}
+                    onChange={(e) => setReturnForm({ ...returnForm, requestType: e.target.value })}
+                  >
+                    <option value="size-exchange">Size Exchange (Free Pickup &amp; Replacement)</option>
+                    <option value="refund-original">Return for Refund (Original Payment Mode)</option>
+                    <option value="store-credit">Return for Lifetime Atelier Credit</option>
+                    <option value="damaged-wrong">Damaged / Incorrect Item Received</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="return-reason">Primary Reason</label>
+                  <select
+                    id="return-reason"
+                    className="form-select"
+                    value={returnForm.reason}
+                    onChange={(e) => setReturnForm({ ...returnForm, reason: e.target.value })}
+                    required
+                  >
+                    <option value="">Select reason...</option>
+                    <option value="size-too-small">Fit runs smaller than expected</option>
+                    <option value="size-too-large">Fit runs larger than expected</option>
+                    <option value="color-style">Shade or silhouette differs from expectation</option>
+                    <option value="damaged-defect">Damaged or incorrect item delivered</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="return-notes">Replacement Size / Additional Notes (Optional)</label>
+                <textarea
+                  id="return-notes"
+                  className="form-textarea"
+                  rows="3"
+                  placeholder="Share your preferred exchange size (e.g., L instead of M) or any pickup instructions..."
+                  value={returnForm.notes}
+                  onChange={(e) => setReturnForm({ ...returnForm, notes: e.target.value })}
+                />
+              </div>
+
+              <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "center" }}>
+                <button type="submit" className="btn btn-primary">
+                  Submit Return Request
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={() => navigateTo("shipping-returns")}>
+                  View Shipping &amp; Delivery Policy
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>
@@ -5343,7 +5552,8 @@ function Footer({ navigateTo, showToast, siteSettings }) {
               <li><a href="#about" onClick={(e) => { e.preventDefault(); navigateTo("about"); }}>Our Craft Story</a></li>
               <li><a href="#blog" onClick={(e) => { e.preventDefault(); navigateTo("blog"); }}>The Journal</a></li>
               <li><a href="#faq" onClick={(e) => { e.preventDefault(); navigateTo("faq"); }}>Sizing & FAQ</a></li>
-              <li><a href="#shipping-returns" onClick={(e) => { e.preventDefault(); navigateTo("shipping-returns"); }}>Shipping & Returns</a></li>
+              <li><a href="#shipping-returns" onClick={(e) => { e.preventDefault(); navigateTo("shipping-returns"); }}>Shipping &amp; Exchanges</a></li>
+              <li><a href="#return-policy" onClick={(e) => { e.preventDefault(); navigateTo("return-policy"); }}>Return Policy</a></li>
               <li><a href="#contact" onClick={(e) => { e.preventDefault(); navigateTo("contact"); }}>Concierge Contact</a></li>
             </ul>
           </div>
@@ -5428,6 +5638,7 @@ function Footer({ navigateTo, showToast, siteSettings }) {
           <div style={{ display: "flex", gap: "1.5rem", alignItems: "center", flexWrap: "wrap" }}>
             <a href="#privacy" onClick={(e) => { e.preventDefault(); navigateTo("privacy"); }}>Privacy Policy</a>
             <a href="#terms" onClick={(e) => { e.preventDefault(); navigateTo("terms"); }}>Terms of Service</a>
+            <a href="#return-policy" onClick={(e) => { e.preventDefault(); navigateTo("return-policy"); }}>Return Policy</a>
             <a href="#shipping-returns" onClick={(e) => { e.preventDefault(); navigateTo("shipping-returns"); }}>Exchanges</a>
             <a href="admin.html" target="_blank" style={{ color: "var(--color-gold-antique)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "5px", fontWeight: "600" }}>
               <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "var(--color-gold-antique)", display: "inline-block" }}></span>
