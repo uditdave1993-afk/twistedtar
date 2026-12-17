@@ -5,6 +5,25 @@
 
 const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
+// --- GOOGLE ANALYTICS 4 (GA4) HELPERS ---
+function trackGA4Event(eventName, params = {}) {
+  if (typeof window.gtag === "function") {
+    window.gtag("event", eventName, params);
+  }
+}
+
+function toGA4Item(product, { colorName, size, quantity = 1 } = {}) {
+  return {
+    item_id: product.sku || product.id,
+    item_name: product.name,
+    item_brand: "Twisted Tar",
+    item_category: product.categoryName || product.category || "Chikankari",
+    item_variant: [colorName, size].filter(Boolean).join(" / ") || undefined,
+    price: Number(product.price) || 0,
+    quantity
+  };
+}
+
 // --- BRAND DATA & CONSTANTS ---
 const BRAND = {
   name: "Twisted Tar",
@@ -1086,6 +1105,11 @@ function TwistedTarApp() {
   const [productsDropdownOpen, setProductsDropdownOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
+  // GA4 SPA Tracking Refs
+  const hasTrackedInitialViewRef = useRef(false);
+  const lastTrackedPathRef = useRef("");
+  const lastViewedProductRef = useRef(null);
+
   // Search & Filtering
   const [searchQuery, setSearchQuery] = useState("");
   const [shopCategory, setShopCategory] = useState("all");
@@ -1162,6 +1186,12 @@ function TwistedTarApp() {
         return next;
       }
       return [...prev, { product, color: selectedColor, size: selectedSize, quantity }];
+    });
+
+    trackGA4Event("add_to_cart", {
+      currency: "INR",
+      value: (Number(product.price) || 0) * quantity,
+      items: [toGA4Item(product, { colorName: selectedColor.name, size: selectedSize, quantity })]
     });
 
     showToast(`Added ${product.name} (${selectedSize}) to your cart`);
@@ -1317,6 +1347,33 @@ function TwistedTarApp() {
     if (ogTitle) ogTitle.setAttribute("content", title);
     const ogDesc = document.querySelector('meta[property="og:description"]');
     if (ogDesc) ogDesc.setAttribute("content", desc);
+
+    // GA4 SPA Route Pageview & Product View Tracking
+    const currentHashPath = `/${window.location.hash.replace(/^#/, "") || "home"}`;
+    if (hasTrackedInitialViewRef.current) {
+      if (lastTrackedPathRef.current !== currentHashPath) {
+        lastTrackedPathRef.current = currentHashPath;
+        trackGA4Event("page_view", {
+          page_title: title,
+          page_location: window.location.href,
+          page_path: currentHashPath
+        });
+      }
+    } else {
+      hasTrackedInitialViewRef.current = true;
+      lastTrackedPathRef.current = currentHashPath;
+    }
+
+    if (route.page === "product" && activeProduct && lastViewedProductRef.current !== activeProduct.id) {
+      lastViewedProductRef.current = activeProduct.id;
+      trackGA4Event("view_item", {
+        currency: "INR",
+        value: Number(activeProduct.price) || 0,
+        items: [toGA4Item(activeProduct)]
+      });
+    } else if (route.page !== "product") {
+      lastViewedProductRef.current = null;
+    }
 
     // Dynamic Schema.org JSON-LD
     let schemaTag = document.getElementById("dynamic-schema-ld");
@@ -1492,6 +1549,24 @@ function TwistedTarApp() {
       });
     }
   }, [route, activeProduct, shopCategory]);
+
+  // GA4 Checkout Funnel Tracking
+  useEffect(() => {
+    if (route.page === "checkout" && cart.length > 0) {
+      trackGA4Event("begin_checkout", {
+        currency: "INR",
+        value: cartTotal,
+        coupon: appliedPromo?.code || undefined,
+        items: cart.map((item) =>
+          toGA4Item(item.product, {
+            colorName: item.color?.name,
+            size: item.size,
+            quantity: item.quantity
+          })
+        )
+      });
+    }
+  }, [route.page]);
 
   // Navigation Helper
   const navigateTo = (page, param = null) => {
@@ -1969,6 +2044,20 @@ function TwistedTarApp() {
             formatPrice={formatPrice}
             appliedPromo={appliedPromo}
             onOrderPlaced={(order) => {
+              trackGA4Event("purchase", {
+                transaction_id: order.id,
+                currency: "INR",
+                value: Number(order.total) || 0,
+                shipping: shippingCost,
+                coupon: appliedPromo?.code || undefined,
+                items: (order.items || []).map((item) =>
+                  toGA4Item(item.product, {
+                    colorName: item.color?.name,
+                    size: item.size,
+                    quantity: item.quantity
+                  })
+                )
+              });
               setDemoOrders((prev) => [order, ...prev]);
               setCart([]);
               setAppliedPromo(null);
